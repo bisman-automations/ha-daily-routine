@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.35.1] - 2026-12-08
+
+### Fixed
+
+- **Turn-off routines no longer fail on a light's brightness or color.** A routine with a turn-off level (like a bathroom fan on humidity) makes a "(off)" routine that does the steps the other way. It copied everything from the turn-on step, so a light step set to a brightness, color or speed failed with "not a valid option at 'brightness_pct'", and the light or fan stayed on. The off routine now keeps only what turning off takes (a light's fade time). Existing off routines are fixed the next time Home Assistant starts; you don't need to save the routine again.
+
 ## [1.35.0] - 2026-11-27
 
 ### Added
@@ -622,6 +628,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release: one config entry per routine, JSON options, status sensors, presence and time triggers, safety conditions, delay steps, and a sidebar panel.
 
+[1.35.1]: https://github.com/bisman-automations/ha-daily-routine/compare/v1.35.0...v1.35.1
 [1.35.0]: https://github.com/bisman-automations/ha-daily-routine/compare/v1.34.3...v1.35.0
 [1.34.3]: https://github.com/bisman-automations/ha-daily-routine/compare/v1.34.2...v1.34.3
 [1.34.2]: https://github.com/bisman-automations/ha-daily-routine/compare/v1.34.1...v1.34.2

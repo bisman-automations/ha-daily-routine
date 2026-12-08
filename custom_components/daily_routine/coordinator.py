@@ -1198,7 +1198,7 @@ class HomeRoutinesCoordinator:
         }
         for raw in data.get("routines", []):
             try:
-                self.routines.append(normalize_routine(raw))
+                self.routines.append(_repair_companion(normalize_routine(raw)))
             except vol.Invalid as err:
                 _LOGGER.error("Skipping stored routine %s: %s", raw.get("id"), err)
         for rid, saved in (data.get("runtime") or {}).items():
@@ -5825,6 +5825,42 @@ def _timing_value(value: Any, key: str) -> int:
     return value
 
 
+# What a turn-off routine keeps of a step's data. Turning on takes a
+# brightness, color or speed; turning off refuses them ("not a valid option at
+# 'brightness_pct'"), so only a fade carries over.
+REVERSED_DATA_KEYS: dict[str, frozenset[str]] = {
+    "light.turn_off": frozenset({"transition"}),
+    "light.turn_on": frozenset({"transition"}),
+}
+
+
+def _reversed_data(service: str, data: Any) -> dict[str, Any]:
+    """The part of a step's data the reversed ``service`` accepts."""
+    keep = REVERSED_DATA_KEYS.get(service, frozenset())
+    return {k: v for k, v in (data or {}).items() if k in keep}
+
+
+def _reversed_step(action: dict[str, Any], opposite: str) -> dict[str, Any]:
+    """A service step turned the other way, with only the data that still fits."""
+    step = {**action, "service": opposite}
+    if "data" in action:
+        step["data"] = _reversed_data(opposite, action.get("data"))
+    return step
+
+
+def _repair_companion(routine: dict[str, Any]) -> dict[str, Any]:
+    """A stored turn-off routine with on-only data (before 1.35.1) left out."""
+    if not routine.get("companion_of"):
+        return routine
+    actions = [
+        {**a, "data": _reversed_data(a["service"], a.get("data"))}
+        if "service" in a and "data" in a
+        else a
+        for a in routine.get("actions") or []
+    ]
+    return {**routine, "actions": actions}
+
+
 def _companion_for(routine: dict[str, Any]) -> dict[str, Any] | None:
     """A 'turn back off' routine for a value-above routine with a turn-off level."""
     if routine["trigger"] != TRIGGER_VALUE_ABOVE or routine["off_threshold"] is None:
@@ -5842,7 +5878,7 @@ def _companion_for(routine: dict[str, Any]) -> dict[str, Any] | None:
                 f"Can't work out how to turn {action['service']} back off. "
                 "Remove the turn-off level, or make the off routine yourself."
             )
-        actions.append({**action, "service": opposite})
+        actions.append(_reversed_step(action, opposite))
     return {
         "id": f"{routine['id']}_off",
         "name": f"{routine['name']} (off)",

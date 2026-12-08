@@ -83,6 +83,64 @@ def test_companion_turns_the_fan_back_off_below_the_off_level() -> None:
     assert companion["companion_of"] == "bath_fan"
 
 
+def test_companion_leaves_out_what_only_turning_on_takes() -> None:
+    """A light set to 60% turns back off without the brightness (1.35.1).
+
+    light.turn_off refuses brightness_pct ("not a valid option"), so the off
+    routine failed every time.
+    """
+    raw = _humidity(
+        actions=[
+            {
+                "service": "light.turn_on",
+                "target": {"entity_id": ["light.shower_fan"]},
+                "data": {
+                    "brightness_pct": 60,
+                    "rgb_color": [255, 0, 0],
+                    "transition": 2,
+                },
+            },
+            {
+                "service": "fan.turn_on",
+                "target": {"entity_id": ["fan.bathroom_fan"]},
+                "data": {"percentage": 100},
+            },
+        ],
+    )
+    companion = _companion_for(normalize_routine(raw))
+    assert companion is not None
+    light, fan = companion["actions"]
+    assert light["service"] == "light.turn_off"
+    assert light["data"] == {"transition": 2}
+    assert fan["service"] == "fan.turn_off"
+    assert fan["data"] == {}
+    # The on routine keeps its brightness.
+    assert normalize_routine(raw)["actions"][0]["data"]["brightness_pct"] == 60
+
+
+def test_stored_companion_with_on_data_is_repaired() -> None:
+    from custom_components.daily_routine.coordinator import _repair_companion
+
+    stored = {
+        "id": "bath_fan_off",
+        "companion_of": "bath_fan",
+        "actions": [
+            {"delay": 2.0},
+            {
+                "service": "light.turn_off",
+                "target": {"entity_id": ["light.shower_fan"]},
+                "data": {"brightness_pct": 60},
+            },
+        ],
+    }
+    repaired = _repair_companion(stored)
+    assert repaired["actions"][1]["data"] == {}
+    assert repaired["actions"][0] == {"delay": 2.0}
+    # Routines of the user's own are never touched.
+    own = {**stored, "companion_of": None}
+    assert _repair_companion(own) is own
+
+
 def test_no_companion_without_a_turn_off_level() -> None:
     assert _companion_for(normalize_routine(_humidity(off_threshold=None))) is None
 
