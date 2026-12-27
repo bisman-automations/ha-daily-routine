@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.35.2] - 2026-12-27
+
+### Changed
+
+- **Nothing changes in Home Assistant.** This release updates the tools that check the code (ruff 0.17.8 and mypy 2.5.0) and adds two type hints the newer mypy asks for, so the automatic checks pass again.
+
 ## [1.35.1] - 2026-12-08
 
 ### Fixed
@@ -628,6 +634,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release: one config entry per routine, JSON options, status sensors, presence and time triggers, safety conditions, delay steps, and a sidebar panel.
 
+[1.35.2]: https://github.com/bisman-automations/ha-daily-routine/compare/v1.35.1...v1.35.2
 [1.35.1]: https://github.com/bisman-automations/ha-daily-routine/compare/v1.35.0...v1.35.1
 [1.35.0]: https://github.com/bisman-automations/ha-daily-routine/compare/v1.34.3...v1.35.0
 [1.34.3]: https://github.com/bisman-automations/ha-daily-routine/compare/v1.34.2...v1.34.3

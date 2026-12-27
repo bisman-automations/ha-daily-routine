@@ -86,7 +86,7 @@ def month_energy(
     """The last 30 days: per routine, runs measured and the watts it turned
     off (or on) in total, the biggest savers first."""
     since = now - timedelta(days=30)
-    rows = []
+    rows: list[dict[str, Any]] = []
     for routine_id, readings in power.items():
         if routine_id not in names:
             continue

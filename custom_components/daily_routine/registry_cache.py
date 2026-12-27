@@ -31,13 +31,14 @@ from homeassistant.helpers import (
     device_registry as dr,
     entity_registry as er,
 )
+from homeassistant.util.event_type import EventType
 
 from .const import DOMAIN
 
 DATA_REGISTRY_CACHE = "daily_routine_registry_cache"
 
 # Every event that can change an answer kept here.
-EVENTS = (
+EVENTS: tuple[EventType[Any] | str, ...] = (
     dr.EVENT_DEVICE_REGISTRY_UPDATED,
     er.EVENT_ENTITY_REGISTRY_UPDATED,
     ar.EVENT_AREA_REGISTRY_UPDATED,
@@ -150,6 +151,17 @@ def _entity_matters(data: Any) -> bool:
     return bool(ENTITY_FIELDS.intersection(changes))
 
 
+def _event_filter(
+    hass: HomeAssistant, name: EventType[Any] | str
+) -> Callable[[Any], bool] | None:
+    """The filter for one of EVENTS (None: every event of that kind matters)."""
+    if name == dr.EVENT_DEVICE_REGISTRY_UPDATED:
+        return _device_matters(hass)
+    if name == er.EVENT_ENTITY_REGISTRY_UPDATED:
+        return _entity_matters
+    return None
+
+
 @callback
 def async_track_registries(hass: HomeAssistant) -> Callable[[], None]:
     """Turn the cache on until the returned function is called.
@@ -165,13 +177,7 @@ def async_track_registries(hass: HomeAssistant) -> Callable[[], None]:
             hass.bus.async_listen(
                 name,
                 cache.clear,
-                event_filter=(
-                    _device_matters(hass)
-                    if name == dr.EVENT_DEVICE_REGISTRY_UPDATED
-                    else _entity_matters
-                    if name == er.EVENT_ENTITY_REGISTRY_UPDATED
-                    else None
-                ),
+                event_filter=_event_filter(hass, name),
             )
             for name in EVENTS
         ]
